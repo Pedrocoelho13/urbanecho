@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
             UrbanEchoTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Greeting(
-                        name = "Android",
+                        name = "UrbanEcho",
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
