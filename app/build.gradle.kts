@@ -37,6 +37,21 @@ android {
 }
 
 dependencies {
+    // Retrofit (Comunicação com a API REST - sem recurso a Firebase)
+    implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+
+// Room (Base de dados SQLite local para persistência de dados no dispositivo)
+    val roomVersion = "2.6.1"
+    implementation("androidx.room:room-runtime:$roomVersion")
+    implementation("androidx.room:room-ktx:$roomVersion")
+    annotationProcessor("androidx.room:room-compiler:$roomVersion")
+
+// Google Play Services Location (Acesso ao sensor GPS)
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+
+// Coroutines (Execução assíncrona para leitura de sensores e pedidos de rede)
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
