@@ -1,4 +1,4 @@
-package com.example.urbanecho
+package com.example.urbanecho.ecras.medidor
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
