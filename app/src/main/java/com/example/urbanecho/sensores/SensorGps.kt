@@ -1,3 +1,5 @@
+// Referência: Google Play Services Location — obtenção de coordenadas GPS atuais (https://developers.google.com/android/reference/com/google/android/gms/location/FusedLocationProviderClient)
+
 package com.example.urbanecho.sensores
 
 import android.annotation.SuppressLint
