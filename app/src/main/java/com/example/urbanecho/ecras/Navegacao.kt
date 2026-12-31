@@ -39,6 +39,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.urbanecho.ecras.medidor.EcraMedidor
 
 private enum class SeparadorNavegacao(
     val rota: String,
@@ -89,7 +90,7 @@ fun NavegacaoUrbanEcho() {
             startDestination = SeparadorNavegacao.MEDIDOR.rota,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable(SeparadorNavegacao.MEDIDOR.rota) { EcraPlaceholder(SeparadorNavegacao.MEDIDOR) }
+            composable(SeparadorNavegacao.MEDIDOR.rota) { EcraMedidor() }
             composable(SeparadorNavegacao.MAPA.rota) { EcraPlaceholder(SeparadorNavegacao.MAPA) }
             composable(SeparadorNavegacao.HISTORICO.rota) { EcraPlaceholder(SeparadorNavegacao.HISTORICO) }
             composable(SeparadorNavegacao.SOBRE.rota) { EcraPlaceholder(SeparadorNavegacao.SOBRE) }
