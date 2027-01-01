@@ -12,6 +12,9 @@ interface ServicoApiRest {
     @POST("auth/login")
     suspend fun autenticar(@Body pedido: PedidoLogin): Response<RespostaLogin>
 
+    @POST("auth/registo")
+    suspend fun registar(@Body pedido: PedidoRegisto): Response<RespostaLogin>
+
     @GET("medicoes")
     suspend fun obterMedicoes(@Header("Authorization") token: String): Response<List<MedicaoApiDto>>
 

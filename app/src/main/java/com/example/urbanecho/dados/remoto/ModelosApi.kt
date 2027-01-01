@@ -5,6 +5,12 @@ data class PedidoLogin(
     val password: String
 )
 
+data class PedidoRegisto(
+    val nome: String,
+    val email: String,
+    val password: String
+)
+
 data class RespostaLogin(
     val token: String,
     val utilizadorId: Int,

@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -27,6 +29,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,10 +48,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.urbanecho.ecras.autenticacao.EcraLogin
+import com.example.urbanecho.ecras.autenticacao.EcraRegisto
 import com.example.urbanecho.ecras.medidor.EcraMedidor
 import com.example.urbanecho.ferramentas.GestorSessao
 
 private const val ROTA_LOGIN = "login"
+private const val ROTA_REGISTO = "registo"
 
 private enum class SeparadorNavegacao(
     val rota: String,
@@ -56,10 +61,30 @@ private enum class SeparadorNavegacao(
     val descricao: String,
     val icone: ImageVector
 ) {
-    MEDIDOR("medidor", "Medidor", "Medição em tempo real do nível de ruído ambiental em decibéis (dB).", Icons.Filled.GraphicEq),
-    MAPA("mapa", "Mapa", "Visualização georreferenciada dos registos de ruído recolhidos na área urbana.", Icons.Filled.Map),
-    HISTORICO("historico", "Histórico", "Consulta das medições sonoras guardadas localmente com data e localização.", Icons.Filled.History),
-    SOBRE("sobre", "Sobre", "Informação sobre o projeto UrbanEcho, escala de decibéis e referências técnicas.", Icons.Filled.Info)
+    MEDIDOR(
+        rota = "medidor",
+        titulo = "Medidor",
+        descricao = "Medição em tempo real do nível de ruído ambiental em decibéis (dB).",
+        icone = Icons.Filled.GraphicEq
+    ),
+    MAPA(
+        rota = "mapa",
+        titulo = "Mapa",
+        descricao = "Visualização georreferenciada dos registos de ruído recolhidos na área urbana.",
+        icone = Icons.Filled.Map
+    ),
+    HISTORICO(
+        rota = "historico",
+        titulo = "Histórico",
+        descricao = "Consulta das medições sonoras guardadas localmente com data e localização.",
+        icone = Icons.Filled.History
+    ),
+    SOBRE(
+        rota = "sobre",
+        titulo = "Sobre",
+        descricao = "Informação sobre o projeto UrbanEcho, escala de decibéis e referências técnicas.",
+        icone = Icons.Filled.Info
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,45 +92,85 @@ private enum class SeparadorNavegacao(
 fun NavegacaoUrbanEcho() {
     val context = LocalContext.current
     val gestorSessao = remember(context) { GestorSessao(context) }
+
     var autenticado by remember { mutableStateOf(gestorSessao.estaAutenticado()) }
-    val destinoInicial = remember { if (autenticado) SeparadorNavegacao.MEDIDOR.rota else ROTA_LOGIN }
+    var confirmarSaida by remember { mutableStateOf(false) }
+
+    val destinoInicial = remember {
+        if (autenticado) {
+            SeparadorNavegacao.MEDIDOR.rota
+        } else {
+            ROTA_LOGIN
+        }
+    }
     val navController = rememberNavController()
     val entradaAtual by navController.currentBackStackEntryAsState()
     val destinoAtual = entradaAtual?.destination
-    val separadorAtual = SeparadorNavegacao.entries.firstOrNull { it.rota == destinoAtual?.route }
+    val rotaAtual = destinoAtual?.route
+    val separadorAtual = SeparadorNavegacao.entries.firstOrNull { it.rota == rotaAtual }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(text = if (destinoAtual?.route == ROTA_LOGIN) "Iniciar Sessão" else separadorAtual?.titulo ?: "UrbanEcho") },
+                title = {
+                    val tituloBarra = when (rotaAtual) {
+                        ROTA_LOGIN -> "Iniciar Sessão"
+                        ROTA_REGISTO -> "Criar Conta"
+                        else -> separadorAtual?.titulo ?: "UrbanEcho"
+                    }
+                    Text(text = tituloBarra)
+                },
                 navigationIcon = {
-                    if (!autenticado && destinoAtual?.route == SeparadorNavegacao.SOBRE.rota) {
+                    val mostrarBotaoVoltar = !autenticado &&
+                        (rotaAtual == SeparadorNavegacao.SOBRE.rota || rotaAtual == ROTA_REGISTO)
+                    if (mostrarBotaoVoltar) {
                         IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Voltar"
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    if (autenticado) {
+                        IconButton(onClick = { confirmarSaida = true }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                                contentDescription = "Terminar Sessão"
+                            )
                         }
                     }
                 }
             )
         },
-        bottomBar = bar@{
-            if (!autenticado) return@bar
-            NavigationBar {
-                SeparadorNavegacao.entries.forEach { separador ->
-                    val selecionado = destinoAtual?.hierarchy?.any { it.route == separador.rota } == true
-                    NavigationBarItem(
-                        selected = selecionado,
-                        onClick = {
-                            // Preserva o estado de cada separador sem duplicar entradas na pilha
-                            navController.navigate(separador.rota) {
-                                popUpTo(SeparadorNavegacao.MEDIDOR.rota) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(imageVector = separador.icone, contentDescription = separador.titulo) },
-                        label = { Text(text = separador.titulo) }
-                    )
+        bottomBar = {
+            if (autenticado) {
+                NavigationBar {
+                    SeparadorNavegacao.entries.forEach { separador ->
+                        val selecionado = destinoAtual?.hierarchy?.any { it.route == separador.rota } == true
+                        NavigationBarItem(
+                            selected = selecionado,
+                            onClick = {
+                                // Preserva o estado de cada separador sem duplicar entradas na pilha
+                                navController.navigate(separador.rota) {
+                                    popUpTo(SeparadorNavegacao.MEDIDOR.rota) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = separador.icone,
+                                    contentDescription = separador.titulo
+                                )
+                            },
+                            label = { Text(text = separador.titulo) }
+                        )
+                    }
                 }
             }
         }
@@ -121,30 +186,95 @@ fun NavegacaoUrbanEcho() {
                     onLoginConcluido = {
                         autenticado = true
                         navController.navigate(SeparadorNavegacao.MEDIDOR.rota) {
-                            popUpTo(ROTA_LOGIN) { inclusive = true }
+                            popUpTo(navController.graph.id) {
+                                inclusive = true
+                            }
                         }
                     },
-                    onAbrirSobre = { navController.navigate(SeparadorNavegacao.SOBRE.rota) }
+                    onAbrirRegisto = {
+                        navController.navigate(ROTA_REGISTO)
+                    },
+                    onAbrirSobre = {
+                        navController.navigate(SeparadorNavegacao.SOBRE.rota)
+                    }
                 )
             }
-            composable(SeparadorNavegacao.MEDIDOR.rota) { EcraMedidor() }
-            composable(SeparadorNavegacao.MAPA.rota) { EcraPlaceholder(SeparadorNavegacao.MAPA) }
-            composable(SeparadorNavegacao.HISTORICO.rota) { EcraPlaceholder(SeparadorNavegacao.HISTORICO) }
-            composable(SeparadorNavegacao.SOBRE.rota) { EcraPlaceholder(SeparadorNavegacao.SOBRE) }
+            composable(ROTA_REGISTO) {
+                EcraRegisto(
+                    gestorSessao = gestorSessao,
+                    onRegistoConcluido = {
+                        autenticado = true
+                        // Limpa rotas de autenticação da pilha após registo concluído
+                        navController.navigate(SeparadorNavegacao.MEDIDOR.rota) {
+                            popUpTo(navController.graph.id) {
+                                inclusive = true
+                            }
+                        }
+                    },
+                    onVoltarLogin = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+            composable(SeparadorNavegacao.MEDIDOR.rota) {
+                EcraMedidor()
+            }
+            composable(SeparadorNavegacao.MAPA.rota) {
+                EcraPlaceholder(SeparadorNavegacao.MAPA)
+            }
+            composable(SeparadorNavegacao.HISTORICO.rota) {
+                EcraPlaceholder(SeparadorNavegacao.HISTORICO)
+            }
+            composable(SeparadorNavegacao.SOBRE.rota) {
+                EcraPlaceholder(SeparadorNavegacao.SOBRE)
+            }
         }
+    }
+
+    if (confirmarSaida) {
+        AlertDialog(
+            onDismissRequest = { confirmarSaida = false },
+            title = { Text(text = "Terminar Sessão") },
+            text = { Text(text = "Pretende terminar a sessão atual?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmarSaida = false
+                        gestorSessao.terminarSessao()
+                        autenticado = false
+                        navController.navigate(ROTA_LOGIN) {
+                            popUpTo(navController.graph.id) {
+                                inclusive = true
+                            }
+                        }
+                    }
+                ) {
+                    Text(text = "Terminar Sessão")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarSaida = false }) {
+                    Text(text = "Cancelar")
+                }
+            }
+        )
     }
 }
 
 @Composable
 private fun EcraPlaceholder(separador: SeparadorNavegacao) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Icon(
@@ -154,7 +284,10 @@ private fun EcraPlaceholder(separador: SeparadorNavegacao) {
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(text = separador.titulo, style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    text = separador.titulo,
+                    style = MaterialTheme.typography.headlineSmall
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = separador.descricao,

@@ -1,13 +1,13 @@
+// Referência: Retrofit — cliente HTTP REST para comunicação com a API (https://square.github.io/retrofit/)
+// Referência: Gson — serialização e desserialização JSON de modelos REST (https://github.com/google/gson)
+
 package com.example.urbanecho.dados.remoto
 
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
-/**
- * Instância Singleton para configurar a ligação à API REST.
- */
+// Instância singleton para configuração do cliente HTTP REST
 object ClienteRetrofit {
-    // NOTA: Substituir pelo endereço real da vossa API REST (ex: http://10.0.2.2:3000/api/ para servidor local no emulador)
     private const val URL_BASE = "http://10.0.2.2:3000/api/"
 
     val instancia: ServicoApiRest by lazy {
