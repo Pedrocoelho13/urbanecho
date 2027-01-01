@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -28,18 +30,25 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.urbanecho.ecras.autenticacao.EcraLogin
 import com.example.urbanecho.ecras.medidor.EcraMedidor
+import com.example.urbanecho.ferramentas.GestorSessao
+
+private const val ROTA_LOGIN = "login"
 
 private enum class SeparadorNavegacao(
     val rota: String,
@@ -56,6 +65,10 @@ private enum class SeparadorNavegacao(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NavegacaoUrbanEcho() {
+    val context = LocalContext.current
+    val gestorSessao = remember(context) { GestorSessao(context) }
+    var autenticado by remember { mutableStateOf(gestorSessao.estaAutenticado()) }
+    val destinoInicial = remember { if (autenticado) SeparadorNavegacao.MEDIDOR.rota else ROTA_LOGIN }
     val navController = rememberNavController()
     val entradaAtual by navController.currentBackStackEntryAsState()
     val destinoAtual = entradaAtual?.destination
@@ -63,8 +76,20 @@ fun NavegacaoUrbanEcho() {
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        topBar = { TopAppBar(title = { Text(text = separadorAtual?.titulo ?: "UrbanEcho") }) },
-        bottomBar = {
+        topBar = {
+            TopAppBar(
+                title = { Text(text = if (destinoAtual?.route == ROTA_LOGIN) "Iniciar Sessão" else separadorAtual?.titulo ?: "UrbanEcho") },
+                navigationIcon = {
+                    if (!autenticado && destinoAtual?.route == SeparadorNavegacao.SOBRE.rota) {
+                        IconButton(onClick = { navController.popBackStack() }) {
+                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        }
+                    }
+                }
+            )
+        },
+        bottomBar = bar@{
+            if (!autenticado) return@bar
             NavigationBar {
                 SeparadorNavegacao.entries.forEach { separador ->
                     val selecionado = destinoAtual?.hierarchy?.any { it.route == separador.rota } == true
@@ -73,7 +98,7 @@ fun NavegacaoUrbanEcho() {
                         onClick = {
                             // Preserva o estado de cada separador sem duplicar entradas na pilha
                             navController.navigate(separador.rota) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                popUpTo(SeparadorNavegacao.MEDIDOR.rota) { saveState = true }
                                 launchSingleTop = true
                                 restoreState = true
                             }
@@ -87,9 +112,21 @@ fun NavegacaoUrbanEcho() {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = SeparadorNavegacao.MEDIDOR.rota,
+            startDestination = destinoInicial,
             modifier = Modifier.padding(innerPadding)
         ) {
+            composable(ROTA_LOGIN) {
+                EcraLogin(
+                    gestorSessao = gestorSessao,
+                    onLoginConcluido = {
+                        autenticado = true
+                        navController.navigate(SeparadorNavegacao.MEDIDOR.rota) {
+                            popUpTo(ROTA_LOGIN) { inclusive = true }
+                        }
+                    },
+                    onAbrirSobre = { navController.navigate(SeparadorNavegacao.SOBRE.rota) }
+                )
+            }
             composable(SeparadorNavegacao.MEDIDOR.rota) { EcraMedidor() }
             composable(SeparadorNavegacao.MAPA.rota) { EcraPlaceholder(SeparadorNavegacao.MAPA) }
             composable(SeparadorNavegacao.HISTORICO.rota) { EcraPlaceholder(SeparadorNavegacao.HISTORICO) }
