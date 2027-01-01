@@ -1,3 +1,5 @@
+// Referência: Android SQLiteOpenHelper — gestão da base de dados SQLite local (https://developer.android.com/reference/android/database/sqlite/SQLiteOpenHelper)
+
 package com.example.urbanecho.dados.local
 
 import android.content.ContentValues
@@ -5,17 +7,15 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-/**
- * Base de dados SQLite local nativa para guardar as medições de ruído no dispositivo,
- * garantindo o funcionamento offline conforme exigido no enunciado.
- */
-class BaseDadosLocal(contexto: Context) : SQLiteOpenHelper(contexto, "urbanecho.db", null, 1) {
+// Gere a base de dados SQLite local para persistência offline das medições
+class BaseDadosLocal(contexto: Context) : SQLiteOpenHelper(contexto, "urbanecho.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         val criarTabela = """
             CREATE TABLE medicoes (
                 id_local INTEGER PRIMARY KEY AUTOINCREMENT,
                 id_remoto INTEGER,
+                utilizador_id INTEGER NOT NULL DEFAULT -1,
                 local_descricao TEXT NOT NULL,
                 decibeis REAL NOT NULL,
                 latitude REAL NOT NULL,
@@ -36,6 +36,7 @@ class BaseDadosLocal(contexto: Context) : SQLiteOpenHelper(contexto, "urbanecho.
         val db = writableDatabase
         val valores = ContentValues().apply {
             put("id_remoto", medicao.idRemoto)
+            put("utilizador_id", medicao.utilizadorId)
             put("local_descricao", medicao.localDescricao)
             put("decibeis", medicao.decibeis)
             put("latitude", medicao.latitude)
@@ -51,23 +52,40 @@ class BaseDadosLocal(contexto: Context) : SQLiteOpenHelper(contexto, "urbanecho.
         val db = readableDatabase
         val cursor = db.rawQuery("SELECT * FROM medicoes ORDER BY id_local DESC", null)
 
-        if (cursor.moveToFirst()) {
-            do {
-                lista.add(
-                    Medicao(
-                        idLocal = cursor.getLong(cursor.getColumnIndexOrThrow("id_local")),
-                        idRemoto = if (cursor.isNull(cursor.getColumnIndexOrThrow("id_remoto"))) null else cursor.getInt(cursor.getColumnIndexOrThrow("id_remoto")),
-                        localDescricao = cursor.getString(cursor.getColumnIndexOrThrow("local_descricao")),
-                        decibeis = cursor.getDouble(cursor.getColumnIndexOrThrow("decibeis")),
-                        latitude = cursor.getDouble(cursor.getColumnIndexOrThrow("latitude")),
-                        longitude = cursor.getDouble(cursor.getColumnIndexOrThrow("longitude")),
-                        dataHora = cursor.getString(cursor.getColumnIndexOrThrow("data_hora")),
-                        sincronizado = cursor.getInt(cursor.getColumnIndexOrThrow("sincronizado")) == 1
+        cursor.use {
+            if (it.moveToFirst()) {
+                val idxIdLocal = it.getColumnIndexOrThrow("id_local")
+                val idxIdRemoto = it.getColumnIndexOrThrow("id_remoto")
+                val idxUtilizadorId = it.getColumnIndexOrThrow("utilizador_id")
+                val idxDescricao = it.getColumnIndexOrThrow("local_descricao")
+                val idxDecibeis = it.getColumnIndexOrThrow("decibeis")
+                val idxLatitude = it.getColumnIndexOrThrow("latitude")
+                val idxLongitude = it.getColumnIndexOrThrow("longitude")
+                val idxDataHora = it.getColumnIndexOrThrow("data_hora")
+                val idxSincronizado = it.getColumnIndexOrThrow("sincronizado")
+
+                do {
+                    val idRemoto = if (it.isNull(idxIdRemoto)) {
+                        null
+                    } else {
+                        it.getInt(idxIdRemoto)
+                    }
+                    lista.add(
+                        Medicao(
+                            idLocal = it.getLong(idxIdLocal),
+                            idRemoto = idRemoto,
+                            utilizadorId = it.getInt(idxUtilizadorId),
+                            localDescricao = it.getString(idxDescricao),
+                            decibeis = it.getDouble(idxDecibeis),
+                            latitude = it.getDouble(idxLatitude),
+                            longitude = it.getDouble(idxLongitude),
+                            dataHora = it.getString(idxDataHora),
+                            sincronizado = it.getInt(idxSincronizado) == 1
+                        )
                     )
-                )
-            } while (cursor.moveToNext())
+                } while (it.moveToNext())
+            }
         }
-        cursor.close()
         return lista
     }
 

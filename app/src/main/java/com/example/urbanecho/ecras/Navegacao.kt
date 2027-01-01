@@ -49,6 +49,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.urbanecho.ecras.autenticacao.EcraLogin
 import com.example.urbanecho.ecras.autenticacao.EcraRegisto
+import com.example.urbanecho.ecras.historico.EcraHistorico
 import com.example.urbanecho.ecras.medidor.EcraMedidor
 import com.example.urbanecho.ferramentas.GestorSessao
 
@@ -223,7 +224,7 @@ fun NavegacaoUrbanEcho() {
                 EcraPlaceholder(SeparadorNavegacao.MAPA)
             }
             composable(SeparadorNavegacao.HISTORICO.rota) {
-                EcraPlaceholder(SeparadorNavegacao.HISTORICO)
+                EcraHistorico()
             }
             composable(SeparadorNavegacao.SOBRE.rota) {
                 EcraPlaceholder(SeparadorNavegacao.SOBRE)

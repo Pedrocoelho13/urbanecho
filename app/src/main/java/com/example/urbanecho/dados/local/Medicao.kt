@@ -1,11 +1,10 @@
 package com.example.urbanecho.dados.local
 
-/**
- * Representa uma medição de ruído urbano (utilizada tanto localmente como na API).
- */
+// Modelo local de uma medição sonora georreferenciada
 data class Medicao(
     val idLocal: Long = 0,
     val idRemoto: Int? = null,
+    val utilizadorId: Int = -1,
     val localDescricao: String,
     val decibeis: Double,
     val latitude: Double,

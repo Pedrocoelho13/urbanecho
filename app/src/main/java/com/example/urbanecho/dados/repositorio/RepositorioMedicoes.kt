@@ -19,16 +19,17 @@ class RepositorioMedicoes(contexto: Context) {
     fun listarLocais(): List<Medicao> = dbLocal.listarTodasMedicoes()
 
     suspend fun registarMedicao(medicao: Medicao): Result<String> {
-        // 1. Guarda sempre primeiro na base de dados local
-        val idInserido = dbLocal.inserirMedicao(medicao)
-        val medicaoGuardada = medicao.copy(idLocal = idInserido)
+        // Associa o identificador da sessão ativa antes da inserção local
+        val medicaoComUtilizador = medicao.copy(utilizadorId = sessao.obterIdUtilizador())
+        val idInserido = dbLocal.inserirMedicao(medicaoComUtilizador)
+        val medicaoGuardada = medicaoComUtilizador.copy(idLocal = idInserido)
 
-        // 2. Tenta sincronizar com a API REST se o utilizador estiver autenticado
+        // Tenta sincronizar com a API REST quando existe token de sessão
         val token = sessao.obterToken() ?: return Result.success("Guardado localmente (modo offline).")
 
         return try {
             val dto = MedicaoApiDto(
-                utilizadorId = sessao.obterIdUtilizador(),
+                utilizadorId = medicaoGuardada.utilizadorId,
                 localDescricao = medicaoGuardada.localDescricao,
                 decibeis = medicaoGuardada.decibeis,
                 latitude = medicaoGuardada.latitude,
